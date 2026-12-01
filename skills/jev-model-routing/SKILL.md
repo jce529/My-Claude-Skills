@@ -1,6 +1,6 @@
 ---
 name: jev-model-routing
-description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku, GPT 6.1 Sol/6 Sol/6 Luna/5.6 Terra/5.6 Luna, Gemini 4 Carbon/Neon/Hydrogen)에 배정할지 Jev로 분류해 정한다. 모델을 고르는 모든 순간(plan 실행, 서브에이전트 호출, Codex 위임, 작업 분배), 또는 "모델 배정", "어떤 모델로 돌릴까", "토큰 아끼면서" 같은 요청에 사용한다. 또한 "agy로 실행해줘", "실행은 agy한테 넘겨", "agy에게 위임"처럼 구현을 agy CLI에 맡기는 요청, 또는 GSD phase의 PLAN.md가 승인된 직후 구현 단계에서도 사용한다(이 경우 같은 폴더의 agy-execute.md를 따른다).
+description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku, GPT 6.2 Sol/6 Sol/6.1 Terra/6 Luna/5.6 Luna, Gemini 4 Carbon/Neon/Hydrogen)에 배정할지 Jev로 분류해 정한다. 모델을 고르는 모든 순간(plan 실행, 서브에이전트 호출, Codex 위임, 작업 분배), 또는 "모델 배정", "어떤 모델로 돌릴까", "토큰 아끼면서" 같은 요청에 사용한다. 또한 "agy로 실행해줘", "실행은 agy한테 넘겨", "agy에게 위임"처럼 구현을 agy CLI에 맡기는 요청, 또는 GSD phase의 PLAN.md가 승인된 직후 구현 단계에서도 사용한다(이 경우 같은 폴더의 agy-execute.md를 따른다).
 ---
 
 # jev-model-routing (전역판)
@@ -30,16 +30,16 @@ description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku,
 
 | 티어 | 의미 | Claude (Agent `model`) | GPT (Codex `-m`) | Gemini (agy `--model`) |
 |---|---|---|---|---|
-| T4 | 최상위 추론 | `opus` | `gpt-6.1-sol` | `gemini-4-carbon-high` |
+| T4 | 최상위 추론 | `opus` | `gpt-6.2-sol` | `gemini-4-carbon-high` |
 | T3 | 강함 | `sonnet` | `gpt-6-sol` | `gemini-4-neon-high` |
 | T2 | 중간 | — | `gpt-6.1-terra` | `gemini-4-neon-medium` |
 | T1 | 가벼움 | `haiku` | `gpt-6-luna` | `gemini-4-hydrogen-medium` |
 | T0 | 최경량·기계적 작업 | — | `gpt-5.6-luna` | `gemini-4-hydrogen-low` |
 
-- 위 ID 5개는 2026-11-02 `models_cache.json` 확인 + `codex exec` 실제 호출로 지원을 확인했다(ChatGPT 로그인 계정). `models.md`나 캐시가 다르면 **그쪽을 따른다.** 계정·플랜에 따라 `gpt-6.1-sol`이 `model_not_found`일 수 있으니(2026-10-25 사례) 첫 사용 전 한 번 확인한다.
+- GPT ID 5개는 2026-12-01 `models_cache.json`(codex 0.172.0) 목록 확인으로, `gpt-6.2-sol`은 `codex exec` 실제 호출로도 지원을 확인했다(ChatGPT 로그인 계정). `models.md`나 캐시가 다르면 **그쪽을 따른다.** 계정·플랜에 따라 `model_not_found`일 수 있으니(2026-10-25 사례) 첫 사용 전 한 번 확인하고, `gpt-6.2-sol`이 안 되면 `gpt-6.1-sol`로 폴백한다.
 - 지원하지 않는 ID를 임의로 바꾸지 않는다. 사용자에게 묻는다.
 - 추론 강도 기본값은 `medium`, T4 또는 위험도 high는 `high`.
-- 목록에만 있고 티어 표에 없는 모델(`gpt-6-astra`, `gpt-5.6-sol`)은 용도가 정해지기 전까지 쓰지 않는다.
+- 목록에만 있고 티어 표에 없는 모델(`gpt-6-astra`, `gpt-6.2-astra`, `gpt-5.6-sol`, `gpt-5.6-terra`)은 용도가 정해지기 전까지 쓰지 않는다.
 - 숨김 모델(`gpt-reserve`, `gpt-5.5`, `codex-auto-review`)은 쓰지 않는다.
 
 ### 호출 규칙
@@ -61,7 +61,7 @@ description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku,
 
 Claude·GPT와 별개의 세 번째 계열이며, **자족적인 작업의 1순위 채널**이다(사용자 결정 2026-11-16: Claude·GPT 토큰 절약). **agy CLI가 설치되고 계정에 로그인된 PC에서만** 쓴다. 세션에서 처음 쓰기 전 `agy models`로 ID가 목록에 있는지 확인하고, agy가 없거나 ID가 없거나 호출이 실패하면 같은 티어의 GPT로 폴백한다(아래 "agy 폴백 절차").
 
-- **2026-12-01 갱신**: 보도(2차 출처)에 따르면 Gemini 4 Argon과 Gemini 3.8 Flash는 2026-11-30부로 Antigravity에서 빠진다. 그래서 Gemini 열을 Carbon(T4) / Neon(T3·T2) / Hydrogen(T1·T0)으로 바꿨다. 이 ID 접미사(`-high` 등)는 기존 `gemini-4-argon-*` 형식을 따라 **추정한 값이며 `agy models`로 검증되지 않았다.** 첫 사용 전 `agy models` 출력과 대조하고, 다르면 출력에 있는 값을 쓰고 이 표를 고친다.
+- **2026-12-01 갱신**: 보도(2차 출처)에 따르면 Gemini 4 Argon과 Gemini 3.8 Flash는 2026-11-30부로 Antigravity에서 빠진다. 그래서 Gemini 열을 Carbon(T4) / Neon(T3·T2) / Hydrogen(T1·T0)으로 바꿨다. 이 ID 5개는 2026-12-01 `agy models`(agy 1.5.20) 출력으로 실재를 확인했다. 첫 사용 전 `agy models` 출력과 대조하고, 다르면 출력에 있는 값을 쓰고 이 표를 고친다.
 - 티어 배치는 가설이다. 새 Gemini 4 라인업(Carbon·Neon·Hydrogen)의 티어는 가격·포지셔닝 보도만 보고 정했다. 로그로 보정하기 전까지 고정 사실로 쓰지 않는다.
 - 추론 강도는 모델 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있다. `--effort`는 따로 붙이지 않는다.
 - 호출 템플릿(읽기 전용 — 계획·조사·검증): `agy -p "<프롬프트>" --model <ID> --mode plan --output-format text --print-timeout <상한>`.

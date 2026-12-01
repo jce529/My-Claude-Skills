@@ -130,13 +130,13 @@ routing:
 
 | 티어 | Claude | GPT (Codex `-m`) | Gemini (`agy --model`) |
 |---|---|---|---|
-| T4 | opus | gpt-6.1-sol | gemini-4-carbon-high |
+| T4 | opus | gpt-6.2-sol | gemini-4-carbon-high |
 | T3 | sonnet | gpt-6-sol | gemini-4-neon-high |
 | T2 | — | gpt-6.1-terra | gemini-4-neon-medium |
 | T1 | haiku | gpt-6-luna | gemini-4-hydrogen-medium |
 | T0 | — | gpt-5.6-luna | gemini-4-hydrogen-low |
 
-GPT 열은 2026-11-02 기준 `~/.codex/models_cache.json` 확인과 실제 호출로 검증한 값입니다. 최신 값이 다르면 캐시를 우선합니다.
+GPT 열은 2026-12-01 기준 `~/.codex/models_cache.json`(codex 0.172.0) 확인으로 검증한 값입니다(`gpt-6.2-sol`은 실제 호출도 확인). 최신 값이 다르면 캐시를 우선합니다. `gpt-6.2-sol`이 안 되면 `gpt-6.1-sol`로 폴백합니다.
 
 **Antigravity 채널 (Gemini, 2026-11-16부터 자동 배정)**
 
@@ -148,7 +148,7 @@ agy -p "<프롬프트>" --model <표의 ID> --mode plan --output-format text --p
 
 - 계획·조사·검증은 읽기 전용(`--mode plan`)으로 돌립니다. 구현처럼 파일 수정이 필요할 때만 `--mode accept-edits`를 쓰고 `--add-dir`로 범위를 좁힙니다. `--dangerously-skip-permissions`는 쓰지 않습니다.
 - 추론 강도는 모델 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있어 `--effort`를 따로 붙이지 않습니다.
-- **2026-12-01 갱신**: 보도(2차 출처)에 따르면 Argon과 3.8 Flash는 2026-11-30부로 Antigravity에서 빠집니다. Gemini 열을 Carbon / Neon / Hydrogen으로 바꿨고, ID 접미사는 기존 형식을 따른 **추정값이라 `agy models`로 검증해야 합니다.**
+- **2026-12-01 갱신**: 보도(2차 출처)에 따르면 Argon과 3.8 Flash는 2026-11-30부로 Antigravity에서 빠집니다. Gemini 열을 Carbon / Neon / Hydrogen으로 바꿨고, ID는 2026-12-01 `agy models`(agy 1.5.20) 출력으로 실재를 확인했습니다.
 - 티어 배치는 가설입니다. 새 Gemini 4 라인업의 티어는 가격·포지셔닝 보도만 보고 정했습니다. 로그로 보정하기 전까지 고정 사실로 쓰지 않습니다.
 - 승인된 PLAN.md를 구현할 때는 같은 폴더의 `agy-execute.md`를 따르며(아래 §9), 이 표에서 정한 모델 ID를 `--model`로 넘깁니다.
 - Gemini가 쓴 결과는 Claude(안 되면 GPT)가 검증합니다. Gemini끼리는 작성·검증하지 않습니다.
