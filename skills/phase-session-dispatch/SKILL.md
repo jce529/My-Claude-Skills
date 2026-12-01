@@ -56,7 +56,7 @@ Phase {NN} ({이름}) 담당 세션이다. 총괄 세션이 사용자 승인 후
 
 phase 세션이 planner·executor·checker 같은 에이전트를 띄우기 직전마다 다음 순서로 한다.
 
-1. `jev-model-routing` 스킬을 따라 역할·plan·task별 모델과 채널(Claude / Codex / agy)을 정한다. 채널이 `agy`이고 승인된 PLAN.md를 구현하는 executor면 `agy-execute` 스킬로 실행하고, 정해진 모델 ID를 `--model`로 넘긴다.
+1. `jev-model-routing` 스킬을 따라 역할·plan·task별 모델과 채널(Claude / Codex / agy)을 정한다. 채널이 `agy`이고 승인된 PLAN.md를 구현하는 executor면 `jev-model-routing` 폴더의 `agy-execute.md` 절차로 실행하고, 정해진 모델 ID를 `--model`로 넘긴다.
 2. 호출 직전에 사용자에게 도구와 모델·추론 강도를 한 줄로 알린다.
 3. Codex를 호출했다면 실행 로그 첫머리의 `model:` 줄이 명시한 모델과 같은지 확인한다. agy를 호출했다면 먼저 `agy models`에 해당 ID가 있는지 확인하고, 실행 로그의 모델 표기가 명시한 값과 같은지 확인한다. 다르면 즉시 중단하고 보고한다.
 4. 결정은 plan 파일에 기록해 같은 입력으로 다시 Jev를 부르지 않는다.

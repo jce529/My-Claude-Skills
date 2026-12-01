@@ -18,15 +18,40 @@ Claude Code·Codex CLI에서 **에이전트, plan, task를 어떤 모델에 맡�
 
 ## 2. 설치
 
+### 설치 스크립트 (권장)
+
+레포 루트의 스크립트가 모든 스킬을 `~/.claude/skills/`와 `~/.codex/skills/`에 복사합니다. 이 스킬은 `SKILL.md`, `models.md`, `agy-execute.md`를 함께 복사해야 하는데, 스크립트가 폴더 안의 파일을 USAGE.md만 빼고 전부 복사합니다.
+
+```bash
+./install.sh --pull          # 최신 내용을 받고(git pull --ff-only) 설치·업데이트
+./install.sh --dry-run       # 복사하지 않고 할 일만 출력
+./install.sh --target claude # claude 또는 codex만
+./install.sh --clean-legacy  # 예전에 따로 설치한 agy-execute 폴더 삭제(확인 후)
+```
+
+Windows PowerShell:
+
+```powershell
+.\install.ps1 -Pull
+.\install.ps1 -DryRun
+.\install.ps1 -Target claude
+.\install.ps1 -CleanLegacy
+```
+
+업데이트도 같은 명령입니다. `--pull`(`-Pull`)을 붙이면 받아서 덮어씁니다.
+
+### 수동 설치
+
 ### Claude Code
 
 ```bash
 mkdir -p ~/.claude/skills/jev-model-routing
 cp skills/jev-model-routing/SKILL.md ~/.claude/skills/jev-model-routing/SKILL.md
 cp skills/jev-model-routing/models.md ~/.claude/skills/jev-model-routing/models.md
+cp skills/jev-model-routing/agy-execute.md ~/.claude/skills/jev-model-routing/agy-execute.md
 ```
 
-`models.md`는 모델 ID의 단일 원본이며, 모델 목록 갱신은 [model-roster-update](../model-roster-update/USAGE.md)가 맡습니다.
+`SKILL.md`, `models.md`, `agy-execute.md`는 한 스킬의 파일이라 **함께 복사**해야 합니다(하나라도 빠지면 라우팅 또는 agy 실행 절차를 읽지 못합니다). `models.md`는 모델 ID의 단일 원본이며, 모델 목록 갱신은 [model-roster-update](../model-roster-update/USAGE.md)가 맡습니다.
 
 ### Codex CLI
 
@@ -34,6 +59,7 @@ cp skills/jev-model-routing/models.md ~/.claude/skills/jev-model-routing/models.
 mkdir -p ~/.codex/skills/jev-model-routing
 cp skills/jev-model-routing/SKILL.md ~/.codex/skills/jev-model-routing/SKILL.md
 cp skills/jev-model-routing/models.md ~/.codex/skills/jev-model-routing/models.md
+cp skills/jev-model-routing/agy-execute.md ~/.codex/skills/jev-model-routing/agy-execute.md
 ```
 
 Windows PowerShell이라면 `~`를 `$HOME`으로 바꿔 쓰면 됩니다.
@@ -124,7 +150,7 @@ agy -p "<프롬프트>" --model <표의 ID> --mode plan --output-format text --p
 - 추론 강도는 모델 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있어 `--effort`를 따로 붙이지 않습니다.
 - **2026-12-01 갱신**: 보도(2차 출처)에 따르면 Argon과 3.8 Flash는 2026-11-30부로 Antigravity에서 빠집니다. Gemini 열을 Carbon / Neon / Hydrogen으로 바꿨고, ID 접미사는 기존 형식을 따른 **추정값이라 `agy models`로 검증해야 합니다.**
 - 티어 배치는 가설입니다. 새 Gemini 4 라인업의 티어는 가격·포지셔닝 보도만 보고 정했습니다. 로그로 보정하기 전까지 고정 사실로 쓰지 않습니다.
-- 승인된 PLAN.md를 구현할 때는 [agy-execute](../agy-execute/USAGE.md)를 따르며, 이 표에서 정한 모델 ID를 `--model`로 넘깁니다.
+- 승인된 PLAN.md를 구현할 때는 같은 폴더의 `agy-execute.md`를 따르며(아래 §9), 이 표에서 정한 모델 ID를 `--model`로 넘깁니다.
 - Gemini가 쓴 결과는 Claude(안 되면 GPT)가 검증합니다. Gemini끼리는 작성·검증하지 않습니다.
 - agy가 없거나, 목록에 모델이 없거나, 한도·시간 초과로 실패하면 같은 티어의 GPT로 폴백합니다. GPT도 한도면 Claude로 갑니다. 이 폴백은 에스컬레이션 횟수에 넣지 않습니다.
 - 구독과 Gemini API 과금은 별개입니다. 한도 소진 시 오류 문구는 아직 확인하지 않았습니다.
@@ -169,3 +195,53 @@ codex exec -m <모델> -c model_reasoning_effort=medium \
 - Jev 분류가 결과와 자주 어긋나면 클래스 설명을 보강한다.
 
 규칙 변경은 사용자 승인 후에만 적용합니다.
+
+## 9. agy 실행 위임 (agy-execute.md)
+
+GSD 사이클에서 **설계·검증은 Claude Code가, 실제 코딩은 agy CLI가** 맡도록 역할을 나누는 스킬입니다. `/gsd:plan-phase`로 승인된 PLAN.md를 agy에게 넘기고, 끝나면 Claude Code가 diff를 리뷰합니다.
+
+### 흐름
+
+```
+Claude Code
+ ├─ discuss-phase / plan-phase 로 PLAN.md 작성·승인
+ ├─ PLAN.md의 @경로를 펼쳐 agy 프롬프트 준비 (context handoff)
+ ├─ agy -p "<프롬프트>" --mode accept-edits ──► agy가 코드 작성·커밋
+ └─ git diff 리뷰 → 빌드 확인 → STATE.md 갱신 → verify-work
+```
+
+### 준비물
+
+- agy CLI가 설치되어 PATH에 있고 계정에 로그인되어 있어야 합니다. `agy --version`, `agy models`로 확인하세요.
+- GSD(`.planning/` 디렉터리와 `/gsd:*` 명령)를 쓰는 프로젝트를 전제로 합니다.
+
+### 설치
+
+별도 설치는 없습니다. 위 "2. 설치"에서 `agy-execute.md`를 함께 복사하면 됩니다.
+
+### 권한 허용 (선택)
+
+agy 호출마다 승인 창이 뜨는 것을 없애려면 `.claude/settings.local.json`의 `permissions.allow`에 추가합니다.
+
+```json
+"Bash(agy *)"
+```
+
+이 규칙은 `--dangerously-skip-permissions`가 붙은 호출도 통과시킵니다. 막으려면 `permissions.deny`에 `"Bash(agy *--dangerously-skip-permissions*)"`를 함께 넣으세요.
+
+### 프로젝트에 맞게 바꿀 곳
+
+- `agy-execute.md`의 `<빌드 명령>`을 프로젝트의 컴파일 확인 명령으로 바꿉니다 (예: `dotnet build "<솔루션>.sln" --nologo -v quiet`, `npx tsc --noEmit`).
+- 모델 ID는 jev-model-routing 표에서 오되, `agy models` 출력에 있는 값만 씁니다. 추론 강도는 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있습니다.
+
+### 사용 예시
+
+- "agy로 실행해줘" → 승인된 PLAN.md를 agy에게 넘겨 구현합니다.
+- "실행은 agy한테 넘겨" → 같은 동작입니다.
+- "이건 네가 직접 고쳐줘" → 예외로 Claude Code가 직접 수정합니다.
+
+### 주의
+
+- agy는 GSD의 `@경로` 문법을 모릅니다. 스킬 0번 단계(context handoff)를 생략하면 참고 파일 내용이 전달되지 않습니다.
+- `--dangerously-skip-permissions`는 사용자 확인 없이 쓰지 않습니다.
+- 모델은 같은 스킬의 라우팅 결과(`SKILL.md`, `models.md`)가 정한 ID를 `--model`로 넘깁니다. `--model`을 생략하면 agy 기본 모델로 실행되어 티어와 어긋납니다.
