@@ -23,13 +23,17 @@ Claude Code·Codex CLI에서 **에이전트, plan, task를 어떤 모델에 맡�
 ```bash
 mkdir -p ~/.claude/skills/jev-model-routing
 cp skills/jev-model-routing/SKILL.md ~/.claude/skills/jev-model-routing/SKILL.md
+cp skills/jev-model-routing/models.md ~/.claude/skills/jev-model-routing/models.md
 ```
+
+`models.md`는 모델 ID의 단일 원본이며, 모델 목록 갱신은 [model-roster-update](../model-roster-update/USAGE.md)가 맡습니다.
 
 ### Codex CLI
 
 ```bash
 mkdir -p ~/.codex/skills/jev-model-routing
 cp skills/jev-model-routing/SKILL.md ~/.codex/skills/jev-model-routing/SKILL.md
+cp skills/jev-model-routing/models.md ~/.codex/skills/jev-model-routing/models.md
 ```
 
 Windows PowerShell이라면 `~`를 `$HOME`으로 바꿔 쓰면 됩니다.

@@ -11,10 +11,11 @@ description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku,
 
 1. **사용자가 모델을 지정했는가?** (대화 또는 프로젝트 override) → 그 값이 최우선. 라우팅은 여기서 끝난다.
 2. **프로젝트 자료를 읽는다** (있는 것만):
-   - `.planning/model-routing/models.md` — 검증된 모델 ID. 없으면 §1 기본 표 사용.
+   - `.planning/model-routing/models.md` — 프로젝트의 검증된 모델 ID. 있으면 최우선. 없으면 스킬 폴더의 `models.md`(전역 원본), 그것도 없으면 §2 기본 표 사용.
    - `.planning/config.json`의 `model_overrides` — 역할별 고정 모델. 값이 있는 역할은 라우팅 제외.
    - 없으면 `~/.codex/models_cache.json`(visibility=list)으로 Codex 모델 목록을 확인한다. 목록에 없는 ID는 쓰지 않는다.
-3. **Jev 도구를 확인한다.** Claude Code 플러그인(claude-jev)의 공식 서버 `mcp__plugin_claude-jev_jev__*`(`jev_ask`, `jev_choice`, `jev_noul`, `jev_score`, `jev_doctor`)만 쓴다. deferred 도구일 수 있으므로 ToolSearch로 스키마를 먼저 불러오고, 추측해서 호출하지 않는다. 연결 상태는 `jev_doctor`로 확인한다. 직접 등록한 `mcp__jev__*`(`jev_classify` 등)는 쓰지 않는다.
+3. **모델 목록의 검증 날짜를 확인한다.** 스킬 폴더의 `models.md`에서 `last_full_check`나 사용할 모델의 `verified`가 14일 넘게 지났거나 `no`면, 라우팅은 그대로 진행하되 사용자에게 한 줄로 알린다: "모델 목록 검증이 오래됐습니다. model-roster-update로 갱신을 권합니다." 알림 때문에 작업을 멈추지 않는다.
+4. **Jev 도구를 확인한다.** Claude Code 플러그인(claude-jev)의 공식 서버 `mcp__plugin_claude-jev_jev__*`(`jev_ask`, `jev_choice`, `jev_noul`, `jev_score`, `jev_doctor`)만 쓴다. deferred 도구일 수 있으므로 ToolSearch로 스키마를 먼저 불러오고, 추측해서 호출하지 않는다. 연결 상태는 `jev_doctor`로 확인한다. 직접 등록한 `mcp__jev__*`(`jev_classify` 등)는 쓰지 않는다.
 
 ## 1. 원칙
 
