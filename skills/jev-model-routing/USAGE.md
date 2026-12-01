@@ -37,7 +37,7 @@ Windows PowerShell이라면 `~`를 `$HOME`으로 바꿔 쓰면 됩니다.
 ### 필요한 도구
 
 - **Jev MCP 서버**: Claude Code 플러그인(claude-jev)의 `mcp__plugin_claude-jev_jev__*`(`jev_ask`, `jev_choice`, `jev_noul`, `jev_score`, `jev_doctor`). 지연 로드되므로 스킬이 실행될 때 ToolSearch로 스키마를 먼저 불러옵니다.
-- **Antigravity CLI `agy`** (Gemini 채널, 자족 작업의 1순위). Antigravity 계정으로 로그인한 상태에서 `agy models`에 `gemini-4-argon-*`와 `gemini-3.8-flash-*`가 보여야 합니다. 없는 기기에서는 자동으로 GPT로 폴백합니다.
+- **Antigravity CLI `agy`** (Gemini 채널, 자족 작업의 1순위). Antigravity 계정으로 로그인한 상태에서 `agy models`에 `gemini-4-carbon-*`, `gemini-4-neon-*`, `gemini-4-hydrogen-*`가 보여야 합니다. 없는 기기에서는 자동으로 GPT로 폴백합니다.
 - **Codex CLI** (GPT 채널, agy의 폴백). 설치와 로그인은 `codex --version`으로 확인합니다.
 
 Jev를 쓸 수 없으면 스킬은 역할별 기본 티어로 대신하고, 로그에 `classifier: fallback`을 남깁니다. 작업은 멈추지 않습니다.
@@ -61,7 +61,7 @@ Claude Code나 Codex에서 자연어로 요청하면 됩니다. 스킬 설명의
 스킬은 다음 한 줄 보고를 남깁니다.
 
 ```text
-task 3개 → Gemini Argon low ×2, Argon high ×1 (결제 위험). 검증은 sonnet.
+task 3개 → Gemini Neon medium ×2, Carbon high ×1 (결제 위험). 검증은 sonnet.
 ```
 
 그리고 결정 내용을 다음 형식으로 기록합니다. 프로젝트에 `.planning/`이 있으면 plan frontmatter에, 없으면 작업 메모에 씁니다.
@@ -76,7 +76,7 @@ routing:
       risk: medium
       flags: {P1: true, P2: false, P3: true, P4: false}
       tier: 2
-      model: gemini-4-argon-low
+      model: gemini-4-neon-medium
       channel: agy             # agy | codex | claude
       verifier: sonnet
 ```
@@ -100,11 +100,11 @@ routing:
 
 | 티어 | Claude | GPT (Codex `-m`) | Gemini (`agy --model`) |
 |---|---|---|---|
-| T4 | opus | gpt-6.1-sol | gemini-4-argon-high |
-| T3 | sonnet | gpt-6-sol | gemini-4-argon-medium |
-| T2 | — | gpt-6.1-terra | gemini-4-argon-low |
-| T1 | haiku | gpt-6-luna | gemini-3.8-flash-medium |
-| T0 | — | gpt-5.6-luna | gemini-3.8-flash-low |
+| T4 | opus | gpt-6.1-sol | gemini-4-carbon-high |
+| T3 | sonnet | gpt-6-sol | gemini-4-neon-high |
+| T2 | — | gpt-6.1-terra | gemini-4-neon-medium |
+| T1 | haiku | gpt-6-luna | gemini-4-hydrogen-medium |
+| T0 | — | gpt-5.6-luna | gemini-4-hydrogen-low |
 
 GPT 열은 2026-11-02 기준 `~/.codex/models_cache.json` 확인과 실제 호출로 검증한 값입니다. 최신 값이 다르면 캐시를 우선합니다.
 
@@ -118,7 +118,9 @@ agy -p "<프롬프트>" --model <표의 ID> --mode plan --output-format text --p
 
 - 계획·조사·검증은 읽기 전용(`--mode plan`)으로 돌립니다. 구현처럼 파일 수정이 필요할 때만 `--mode accept-edits`를 쓰고 `--add-dir`로 범위를 좁힙니다. `--dangerously-skip-permissions`는 쓰지 않습니다.
 - 추론 강도는 모델 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있어 `--effort`를 따로 붙이지 않습니다.
-- 티어 배치는 가설입니다. Argon은 공개 벤치마크 보도만 보고 정했고, Flash(T0·T1)는 근거 없이 채운 칸입니다. 로그로 보정하기 전까지 고정 사실로 쓰지 않습니다.
+- **2026-12-01 갱신**: 보도(2차 출처)에 따르면 Argon과 3.8 Flash는 2026-11-30부로 Antigravity에서 빠집니다. Gemini 열을 Carbon / Neon / Hydrogen으로 바꿨고, ID 접미사는 기존 형식을 따른 **추정값이라 `agy models`로 검증해야 합니다.**
+- 티어 배치는 가설입니다. 새 Gemini 4 라인업의 티어는 가격·포지셔닝 보도만 보고 정했습니다. 로그로 보정하기 전까지 고정 사실로 쓰지 않습니다.
+- 승인된 PLAN.md를 구현할 때는 [agy-execute](../agy-execute/USAGE.md)를 따르며, 이 표에서 정한 모델 ID를 `--model`로 넘깁니다.
 - Gemini가 쓴 결과는 Claude(안 되면 GPT)가 검증합니다. Gemini끼리는 작성·검증하지 않습니다.
 - agy가 없거나, 목록에 모델이 없거나, 한도·시간 초과로 실패하면 같은 티어의 GPT로 폴백합니다. GPT도 한도면 Claude로 갑니다. 이 폴백은 에스컬레이션 횟수에 넣지 않습니다.
 - 구독과 Gemini API 과금은 별개입니다. 한도 소진 시 오류 문구는 아직 확인하지 않았습니다.

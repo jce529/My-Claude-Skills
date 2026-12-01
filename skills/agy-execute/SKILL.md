@@ -1,6 +1,6 @@
 ---
 name: agy-execute
-description: This skill should be used when the user asks to hand off implementation/coding to the "agy" CLI, says phrases like "agy로 실행해줘", "실행은 agy한테 넘겨", "execute via agy", "agy에게 위임", or when a GSD phase PLAN.md has just been approved via /gsd:plan-phase and the next step is implementation (instead of running /gsd:execute-phase's internal executor). Governs the split where Claude Code does design/research/verification and agy does the actual code writing.
+description: This skill should be used when the user asks to hand off implementation/coding to the "agy" CLI, says phrases like "agy로 실행해줘", "실행은 agy한테 넘겨", "execute via agy", "agy에게 위임", or when a GSD phase PLAN.md has just been approved via /gsd:plan-phase and the next step is implementation (instead of running /gsd:execute-phase's internal executor). Governs the split where Claude Code does design/research/verification and agy does the actual code writing. The model passed to agy via --model comes from the jev-model-routing skill.
 version: 1.0.0
 ---
 
@@ -11,7 +11,7 @@ version: 1.0.0
 이 워크플로우는 도구 역할을 둘로 나눈다.
 
 - **Claude Code (나)**: 설계 담당 — 리서치, 계획 수립, `.planning/`에 GSD 산출물 작성, 계획 검증, 실행 결과 리뷰/검증.
-- **agy CLI** (`%LOCALAPPDATA%\agy\bin\agy.exe`, PATH 등록됨, 확인된 버전 1.4.12): 실행 담당 — 승인된 플랜에 따라 실제 코드를 작성/수정하는 별도의 코딩 에이전트.
+- **agy CLI** (`%LOCALAPPDATA%\agy\bin\agy.exe`, PATH 등록됨, 작성 시점 확인 버전 1.4.12 — 이후 1.5.x 릴리스가 보도됐으니 `agy --version`으로 현재 값을 확인할 것): 실행 담당 — 승인된 플랜에 따라 실제 코드를 작성/수정하는 별도의 코딩 에이전트.
 
 이는 CLAUDE.md의 GSD 사이클(`discuss-phase` → `plan-phase` → `execute-phase` → `verify-work`)을 그대로 따르되, **`execute-phase`에서 실제 코딩을 수행하는 부분만 내부 `gsd-executor` 서브에이전트 대신 `agy` CLI가 담당**하도록 바꾼 것이다. 기획/설계는 여전히 Claude Code, 즉 이 프레임워크의 1~4번 원칙(추측 금지, 단순성, 정밀한 변경, 목표 주도적 검증)을 그대로 적용한다.
 
@@ -93,7 +93,7 @@ TypeScript는 `npx tsc --noEmit`):
 ### 3. 비대화형(1회성) 실행 — 기본 권장
 
 ```bash
-agy -p "다음 파일들을 먼저 Read 해서 참고할 것: <0번에서 추출한 @경로 목록>
+agy --model <6번에서 정한 ID> -p "다음 파일들을 먼저 Read 해서 참고할 것: <0번에서 추출한 @경로 목록>
 
 $(cat ".planning/phases/<N>-<phase-name>/<N>-0X-PLAN.md")
 
@@ -118,7 +118,7 @@ git 규율: git add/commit 시 -A 나 . 을 쓰지 말고 반드시 아래 paths
 ### 4. 대화형(지켜보며) 실행
 
 ```bash
-agy -i "위 PLAN.md 내용을 실행해줘 (0~2번 준비 내용 동일하게 포함)" --mode accept-edits
+agy --model <6번에서 정한 ID> -i "위 PLAN.md 내용을 실행해줘 (0~2번 준비 내용 동일하게 포함)" --mode accept-edits
 ```
 
 ### 5. 이어서 진행 (같은 대화 컨텍스트 유지)
@@ -127,13 +127,20 @@ agy -i "위 PLAN.md 내용을 실행해줘 (0~2번 준비 내용 동일하게 �
 agy --continue -p "다음 태스크 계속 진행해줘"
 ```
 
-### 6. 모델/추론 강도 지정 (선택)
+### 6. 모델/추론 강도 지정 — 라우팅 결과를 받아 쓴다
+
+**모델은 `jev-model-routing`이 정한 값을 그대로 쓴다.** 3번의 `agy -p` 호출에는 항상 `--model <ID>`를 붙인다. `--model` 없이 호출하면 agy 기본 모델로 돌아가 라우팅 티어와 무관해진다.
+
+1. 사용자가 모델을 지정했으면 그 값이 최우선이다.
+2. 아니면 `jev-model-routing`으로 이 task(또는 phase의 task 묶음)의 (티어, 채널, 모델)을 먼저 정한다. 채널이 `agy`면 그 표의 Gemini ID를 쓴다. 채널이 `codex`나 `claude`면 이 스킬 대신 해당 채널로 실행한다.
+3. 호출 직전에 `agy models`로 그 ID가 목록에 있는지 확인한다. 없거나 호출이 실패하면 `jev-model-routing`의 "agy 폴백 절차"(같은 티어 GPT → Claude)를 따른다.
+4. 호출 직전에 사용자에게 모델·강도·채널을 한 줄로 알린다. 실행 로그 첫머리의 모델 표기가 요청한 값과 다르면 즉시 중단하고 보고한다.
 
 ```bash
-agy --model claude-sonnet-5-5-high -p "..."
+agy --model <jev-model-routing이 정한 ID> -p "..." --mode accept-edits
 ```
 
-사용 가능한 모델 목록은 `agy models`로 확인한다 (Claude Sonnet/Opus, Gemini 계열 등을 지원).
+추론 강도는 모델 ID 접미사에 들어 있다. 사용 가능한 모델 목록은 `agy models`로 확인한다 (Claude, Gemini 계열 등을 지원할 수 있으나 이 스킬은 라우팅 표의 ID만 쓴다).
 
 ## agy가 막혔을 때 (에러 에스컬레이션)
 

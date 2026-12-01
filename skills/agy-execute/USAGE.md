@@ -39,7 +39,7 @@ agy 호출마다 승인 창이 뜨는 것을 없애려면 `.claude/settings.loca
 ## 4. 프로젝트에 맞게 바꿀 곳
 
 - `SKILL.md`의 `<빌드 명령>`을 프로젝트의 컴파일 확인 명령으로 바꿉니다 (예: `dotnet build "<솔루션>.sln" --nologo -v quiet`, `npx tsc --noEmit`).
-- 모델 ID는 `agy models` 출력에 있는 값만 씁니다. 추론 강도는 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있습니다.
+- 모델 ID는 jev-model-routing 표에서 오되, `agy models` 출력에 있는 값만 씁니다. 추론 강도는 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있습니다.
 
 ## 5. 사용 예시
 
@@ -51,4 +51,4 @@ agy 호출마다 승인 창이 뜨는 것을 없애려면 `.claude/settings.loca
 
 - agy는 GSD의 `@경로` 문법을 모릅니다. 스킬 0번 단계(context handoff)를 생략하면 참고 파일 내용이 전달되지 않습니다.
 - `--dangerously-skip-permissions`는 사용자 확인 없이 쓰지 않습니다.
-- 모델을 직접 고르려면 [jev-model-routing](../jev-model-routing/USAGE.md)의 Antigravity 채널 표를 참고하세요.
+- 모델은 [jev-model-routing](../jev-model-routing/USAGE.md)이 정한 ID를 `--model`로 넘깁니다. 두 스킬을 함께 설치해야 하며, 라우팅 없이 `--model`을 생략하면 agy 기본 모델로 실행되어 티어와 어긋납니다.
