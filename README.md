@@ -8,6 +8,7 @@
 |---|---|---|
 | `jev-model-routing` | 에이전트·plan·task를 어떤 모델(Claude / GPT / Gemini 4 Carbon/Neon/Hydrogen)에 맡길지 Jev 분류로 정한다 | [USAGE.md](skills/jev-model-routing/USAGE.md) |
 | `phase-session-dispatch` | GSD 매니저가 승인한 phase마다 세션을 포크하고, 각 세션이 jev-model-routing으로 모델을 배정하며 진행하게 한다 | [USAGE.md](skills/phase-session-dispatch/USAGE.md) |
+| `model-roster-update` | jev-model-routing의 모델 목록(models.md)을 CLI 출력·공식 문서로 대조해 최신화안을 만든다. 사용자 PC에서 요청할 때만 실행 | [USAGE.md](skills/model-roster-update/USAGE.md) |
 | `agy-execute` | GSD에서 설계·검증은 Claude Code가, 승인된 PLAN.md의 실제 코딩은 agy CLI가 맡도록 위임한다 | [USAGE.md](skills/agy-execute/USAGE.md) |
 
 ## 설치 방법 (공통)
