@@ -1,6 +1,6 @@
 ---
 name: jev-model-routing
-description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku, GPT 6.1 Sol/6 Sol/6 Luna/5.6 Terra/5.6 Luna, Gemini 4 Carbon/Neon/Hydrogen)에 배정할지 Jev로 분류해 정한다. 모델을 고르는 모든 순간(plan 실행, 서브에이전트 호출, Codex 위임, 작업 분배), 또는 "모델 배정", "어떤 모델로 돌릴까", "토큰 아끼면서" 같은 요청에 사용한다.
+description: 에이전트·plan·task를 어떤 모델(Claude Opus/Sonnet/Haiku, GPT 6.1 Sol/6 Sol/6 Luna/5.6 Terra/5.6 Luna, Gemini 4 Carbon/Neon/Hydrogen)에 배정할지 Jev로 분류해 정한다. 모델을 고르는 모든 순간(plan 실행, 서브에이전트 호출, Codex 위임, 작업 분배), 또는 "모델 배정", "어떤 모델로 돌릴까", "토큰 아끼면서" 같은 요청에 사용한다. 또한 "agy로 실행해줘", "실행은 agy한테 넘겨", "agy에게 위임"처럼 구현을 agy CLI에 맡기는 요청, 또는 GSD phase의 PLAN.md가 승인된 직후 구현 단계에서도 사용한다(이 경우 같은 폴더의 agy-execute.md를 따른다).
 ---
 
 # jev-model-routing (전역판)
@@ -66,7 +66,7 @@ Claude·GPT와 별개의 세 번째 계열이며, **자족적인 작업의 1순�
 - 추론 강도는 모델 ID 접미사(`-low`/`-medium`/`-high`)에 들어 있다. `--effort`는 따로 붙이지 않는다.
 - 호출 템플릿(읽기 전용 — 계획·조사·검증): `agy -p "<프롬프트>" --model <ID> --mode plan --output-format text --print-timeout <상한>`.
 - 파일 수정을 맡길 때(구현)만 `--mode accept-edits`. 작업 폴더는 `--add-dir`로 좁히고 `--dangerously-skip-permissions`는 쓰지 않는다. 프롬프트에 수정 허용 파일 목록을 명시하고 끝난 뒤 `git status`로 범위 밖 변경이 없는지 확인한다.
-- **구현 위임은 `agy-execute` 스킬을 따른다.** 채널이 `agy`이고 역할이 executor(승인된 PLAN.md 구현)이면 context handoff·git 규율·컴파일 게이트는 `agy-execute`가 맡고, **모델은 이 표에서 정한 ID를 `--model`로 그대로 넘긴다.** 라우팅 결과(모델 ID)를 `agy-execute`에 전달하지 않고 agy 기본 모델로 돌리지 않는다. 계획·조사·검증처럼 읽기 전용 호출은 위 `--mode plan` 템플릿을 쓴다.
+- **구현 위임은 같은 폴더의 `agy-execute.md`를 읽고 따른다.** 채널이 `agy`이고 역할이 executor(승인된 PLAN.md 구현)이면 context handoff·git 규율·컴파일 게이트는 `agy-execute.md`가 맡고, **모델은 이 표에서 정한 ID를 `--model`로 그대로 넘긴다.** 라우팅 결과(모델 ID)를 `agy-execute.md` 절차에 전달하지 않고 agy 기본 모델로 돌리지 않는다. 계획·조사·검증처럼 읽기 전용 호출은 위 `--mode plan` 템플릿을 쓴다.
 - 작성자·검증자 계열 규칙: Gemini가 작성하면 검증자는 Claude(안 되면 GPT), Gemini가 검증하면 작성자는 Claude 또는 GPT. Gemini끼리 작성·검증하지 않는다.
 - 프로젝트에 `.planning/model-routing/models.md`가 있으면 그 agy 표가 우선이다.
 - 구독과 Gemini API 과금은 별개다. agy는 계정 로그인 세션을 쓰며, 한도 소진 시 오류 문구는 아직 확인하지 않았다. 사례가 생기면 로그 비고에 기록한다.

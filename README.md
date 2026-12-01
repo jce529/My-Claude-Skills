@@ -6,10 +6,9 @@
 
 | 스킬 | 한 줄 설명 | 문서 |
 |---|---|---|
-| `jev-model-routing` | 에이전트·plan·task를 어떤 모델(Claude / GPT / Gemini 4 Carbon/Neon/Hydrogen)에 맡길지 Jev 분류로 정한다 | [USAGE.md](skills/jev-model-routing/USAGE.md) |
+| `jev-model-routing` | 에이전트·plan·task를 어떤 모델(Claude / GPT / Gemini 4 Carbon/Neon/Hydrogen)에 맡길지 Jev 분류로 정하고, agy 채널의 구현은 agy-execute.md 절차로 위임한다 | [USAGE.md](skills/jev-model-routing/USAGE.md) |
 | `phase-session-dispatch` | GSD 매니저가 승인한 phase마다 세션을 포크하고, 각 세션이 jev-model-routing으로 모델을 배정하며 진행하게 한다 | [USAGE.md](skills/phase-session-dispatch/USAGE.md) |
 | `model-roster-update` | jev-model-routing의 모델 목록(models.md)을 CLI 출력·공식 문서로 대조해 최신화안을 만든다. 사용자 PC에서 요청할 때만 실행 | [USAGE.md](skills/model-roster-update/USAGE.md) |
-| `agy-execute` | GSD에서 설계·검증은 Claude Code가, 승인된 PLAN.md의 실제 코딩은 agy CLI가 맡도록 위임한다 | [USAGE.md](skills/agy-execute/USAGE.md) |
 
 ## 설치 방법 (공통)
 
@@ -35,3 +34,11 @@ skills/
 ```
 
 `SKILL.md`는 프런트매터(`name`, `description`)로 시작해야 Claude Code와 Codex가 스킬로 인식합니다.
+
+## 설치와 업데이트
+
+```bash
+./install.sh --pull      # 최신 내용을 받고 ~/.claude/skills, ~/.codex/skills 에 복사
+```
+
+Windows PowerShell은 `.\install.ps1 -Pull`. 옵션(`--dry-run`, `--target`, `--clean-legacy`)은 [jev-model-routing/USAGE.md](skills/jev-model-routing/USAGE.md)의 "2. 설치"를 참고하세요. 모델 목록 최신화는 `model-roster-update`가 맡습니다.

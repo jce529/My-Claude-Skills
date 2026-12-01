@@ -1,10 +1,6 @@
----
-name: agy-execute
-description: This skill should be used when the user asks to hand off implementation/coding to the "agy" CLI, says phrases like "agy로 실행해줘", "실행은 agy한테 넘겨", "execute via agy", "agy에게 위임", or when a GSD phase PLAN.md has just been approved via /gsd:plan-phase and the next step is implementation (instead of running /gsd:execute-phase's internal executor). Governs the split where Claude Code does design/research/verification and agy does the actual code writing. The model passed to agy via --model comes from the jev-model-routing skill.
-version: 1.0.0
----
-
 # Agy 실행 위임 (설계는 Claude Code, 실행은 agy)
+
+> 이 문서는 `jev-model-routing`의 `SKILL.md`가 채널 `agy`·역할 executor(승인된 PLAN.md 구현)로 결정했을 때, 또는 사용자가 "agy로 실행해줘"처럼 직접 요청했을 때 읽는다. 같은 폴더의 `SKILL.md`(라우팅 규칙)와 `models.md`(모델 ID)를 함께 쓴다.
 
 ## 개요
 
@@ -129,15 +125,15 @@ agy --continue -p "다음 태스크 계속 진행해줘"
 
 ### 6. 모델/추론 강도 지정 — 라우팅 결과를 받아 쓴다
 
-**모델은 `jev-model-routing`이 정한 값을 그대로 쓴다.** 3번의 `agy -p` 호출에는 항상 `--model <ID>`를 붙인다. `--model` 없이 호출하면 agy 기본 모델로 돌아가 라우팅 티어와 무관해진다.
+**모델은 같은 스킬의 `SKILL.md`(라우팅)가 정한 값을 그대로 쓴다.** 3번의 `agy -p` 호출에는 항상 `--model <ID>`를 붙인다. `--model` 없이 호출하면 agy 기본 모델로 돌아가 라우팅 티어와 무관해진다.
 
 1. 사용자가 모델을 지정했으면 그 값이 최우선이다.
-2. 아니면 `jev-model-routing`으로 이 task(또는 phase의 task 묶음)의 (티어, 채널, 모델)을 먼저 정한다. 채널이 `agy`면 그 표의 Gemini ID를 쓴다. 채널이 `codex`나 `claude`면 이 스킬 대신 해당 채널로 실행한다.
-3. 호출 직전에 `agy models`로 그 ID가 목록에 있는지 확인한다. 없거나 호출이 실패하면 `jev-model-routing`의 "agy 폴백 절차"(같은 티어 GPT → Claude)를 따른다.
+2. 아니면 `SKILL.md`의 라우팅 절차(§7)로 이 task(또는 phase의 task 묶음)의 (티어, 채널, 모델)을 먼저 정한다. 채널이 `agy`면 그 표의 Gemini ID를 쓴다. 채널이 `codex`나 `claude`면 이 스킬 대신 해당 채널로 실행한다.
+3. 호출 직전에 `agy models`로 그 ID가 목록에 있는지 확인한다. 없거나 호출이 실패하면 `SKILL.md` §2의 "agy 폴백 절차"(같은 티어 GPT → Claude)를 따른다.
 4. 호출 직전에 사용자에게 모델·강도·채널을 한 줄로 알린다. 실행 로그 첫머리의 모델 표기가 요청한 값과 다르면 즉시 중단하고 보고한다.
 
 ```bash
-agy --model <jev-model-routing이 정한 ID> -p "..." --mode accept-edits
+agy --model <라우팅이 정한 ID> -p "..." --mode accept-edits
 ```
 
 추론 강도는 모델 ID 접미사에 들어 있다. 사용 가능한 모델 목록은 `agy models`로 확인한다 (Claude, Gemini 계열 등을 지원할 수 있으나 이 스킬은 라우팅 표의 ID만 쓴다).

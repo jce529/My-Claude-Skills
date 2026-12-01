@@ -23,6 +23,8 @@ cp skills/model-roster-update/SKILL.md ~/.claude/skills/model-roster-update/SKIL
 
 Codex CLI는 `~/.codex/skills/model-roster-update/`에 같은 파일을 둡니다.
 
+레포 루트의 `install.sh --pull`(Windows는 `install.ps1 -Pull`)로 모든 스킬을 한 번에 설치·업데이트할 수 있습니다. PR이 머지된 뒤에는 이 명령으로 PC에 반영하세요.
+
 ## 4. 흐름
 
 ```
